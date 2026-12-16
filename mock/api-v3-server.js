@@ -40,6 +40,11 @@ const DEFAULT_STATE = {
     'chip-temp-max': 100.3,
     'power-limit': 3500,
     'up-freq-finish': 1,
+    // Keys marked "unconfirmed" below are read by the Worker if firmware sends
+    // them but are not in the published API v3 field list; the mock reports
+    // them so every telemetry channel is exercised.
+    'hash-stable': true, // unconfirmed
+    'hash-stable-cost-seconds': 627, // unconfirmed
     'fan-speed-in': 4980,
     'fan-speed-out': 5070
   },
@@ -50,6 +55,7 @@ const DEFAULT_STATE = {
     account: 'worker.1',
     'stratum-active': true,
     'reject-percent': 4.5,
+    'stale-percent': 0.2, // unconfirmed
     'last-share-time': 1692685469
   }],
   edevs: [{
@@ -61,7 +67,9 @@ const DEFAULT_STATE = {
     'effective-chips': 70,
     'chip-temp-min': 84.9,
     'chip-temp-avg': 92.2,
-    'chip-temp-max': 97.4
+    'chip-temp-max': 97.4,
+    'upfreq-complete': 1, // unconfirmed
+    'pcb-sn': 'PCB-MOCK-0' // unconfirmed
   }],
   setting: {
     'power-mode': 'normal',
@@ -70,7 +78,10 @@ const DEFAULT_STATE = {
     'target-freq': 0,
     power: 0,
     'power-percent': 100,
-    'fast-hash': 'disable'
+    'fast-hash': 'disable',
+    'fast-mining': 'disable', // unconfirmed
+    'miner-off-reason': '', // unconfirmed
+    'liquid-temp': 31.5 // unconfirmed
   },
   deviceInfo: {
     network: {
@@ -82,7 +93,14 @@ const DEFAULT_STATE = {
       hostname: 'WhatsMiner',
       mac: '00:11:22:33:44:55'
     },
-    miner: { type: 'M50S', working: 'true', 'miner-sn': 'MINER-MOCK', UpfreqSpeed: '2' },
+    miner: {
+      type: 'M50S',
+      working: 'true',
+      'miner-sn': 'MINER-MOCK',
+      UpfreqSpeed: '2',
+      'power-limit-set': '99999',
+      'hash-percent': '0'
+    },
     system: {
       api: '3.0.0',
       platform: 'H616',
@@ -98,6 +116,8 @@ const DEFAULT_STATE = {
       fanspeed: 6112,
       iin: 14.8,
       vin: 220.5,
+      pin: 3268, // unconfirmed
+      temp0: 41.5, // unconfirmed
       sn: 'PSU-MOCK',
       vendor: '1'
     },

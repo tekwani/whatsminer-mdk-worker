@@ -6,6 +6,8 @@
 
 For normal deployments, omit `port` and `apiVersion` to prefer API v3 on port 4433 and fall back to API v2 on port 4028. Specify both fields when deterministic protocol selection is required.
 
+Device reads are shared, never repeated within one collection. Each `snap` opens a read cycle: the snap reads the miner afresh, and the telemetry channels read after it reuse those results, so a snap followed by every channel costs one request per underlying API command (9 on API v2, 9 on API v3) rather than one per channel. A failed read is never reused. The cycle ends at the next snap, at any write command or firmware update, or `conf.readCycleMaxAgeMs` after it began (default 15000; 0 turns reuse off). Outside a cycle a read is shared only while it is in flight, so after a miner stops the next read fails instead of returning an old value.
+
 Credentials must be supplied by the host's secret-management mechanism. Do not commit passwords, tokens, pool passwords, firmware images, diagnostic archives, or real site inventories.
 
 ## Telemetry
@@ -15,6 +17,16 @@ The contract exposes these channels:
 - Core metrics: `hashrate_rt`, `hashrate_avg`, `power`, `temperature`, `fan_speed_in`, `fan_speed_out`, `status`, `uptime`, `efficiency`, and `power_mode`.
 - Pool/share data: `accepted_shares`, `rejected_shares`, `pool_url`, and `pools`.
 - Detailed diagnostics: `api_version`, `firmware_info`, `device_info`, `psu_info`, `miner_stats`, `hashboards`, `errors`, and `snap`.
+- Flat fields, one typed value per channel:
+  - Miner state and clocks: `coolant_temp`, `miner_off`, `miner_off_reason`, `miner_off_since`, `tuning_done`, `hash_stable`, `hash_stable_time`, `elapsed`, `sampled_at`.
+  - Performance and temperatures: `hashrate_1m`, `hashrate_15m`, `factory_hashrate`, `power_limit`, `chip_temp_min`, `chip_temp_avg`, `chip_temp_max`, `env_temp`, `freq_avg`.
+  - Settings: `power_pct`, `power_mode_set` (`low`, `normal` or `high`), `power_limit_set`, `hash_percent`, `target_freq`, `fast_mining`, `fast_hash`.
+  - PSU: `psu_input_voltage`, `psu_input_current`, `psu_power`, `psu_temp`, `psu_fan_speed`.
+  - Active pool and errors: `pool_status` (`alive`, `dead`, `rejecting`, `disabled` or `unknown`), `pool_last_share_time`, `pool_reject_pct`, `pool_stale_pct`, `error_codes`, `error_since`.
+  - Per board, in slot order (arrays): `board_hashrate`, `board_factory_hashrate`, `board_freq`, `board_effective_chips`, `board_pcb_temp`, `board_chip_temp_avg`, `board_chip_temp_max`, `board_tuning_done`, `board_pcb_sn`.
+  - Identity: `miner_sn`, `miner_type`, `firmware_version`, `psu_sn`, `psu_model`.
+
+Flat-field conventions: timestamps (`miner_off_since`, `sampled_at`, `pool_last_share_time`, `error_since`) are Unix seconds, and 0 when there is nothing to report (miner running, no pool, no active error). Frequencies are in Hz, the contract's canonical unit, so the firmware's MHz values are multiplied by 1,000,000. API v2 `get_psu` reports input voltage and current in hundredths; a voltage above 1000 is divided by 100 together with the current. A field the connected firmware does not report fails with `ERR_TELEMETRY_UNAVAILABLE` rather than returning a default. On API v3 this is expected for `coolant_temp`, `miner_off_reason`, `miner_off_since` (while stopped), `fast_mining`, `hash_stable`, `hash_stable_time`, `psu_power`, `psu_temp`, `pool_stale_pct`, `board_tuning_done` and `board_pcb_sn`, unless the firmware sends them. On API v2 firmware that rejects the `status` command, the run-state and settings fields fail with `ERR_MINER_STATUS_FAILED`.
 
 API v3 firmware that does not report accepted or rejected share counts returns zero for those two channels. Pool passwords and API credentials are never returned by telemetry.
 
